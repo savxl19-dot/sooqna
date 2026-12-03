@@ -1,0 +1,17 @@
+{
+  "name": "sooqna",
+  "version": "1.0.0",
+  "description": "Souqna - marketplace for Syrians in Turkey",
+  "main": "index.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@libsql/client": "^0.17.0",
+    "express": "^5.3.0",
+    "multer": "^2.5.0"
+  }
+}
