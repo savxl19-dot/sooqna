@@ -235,7 +235,8 @@ img{max-width:100%}
 input[type=file]{color:var(--mut)}
 ::-webkit-scrollbar{width:9px;height:9px}
 ::-webkit-scrollbar-thumb{background:rgba(255,255,255,.12);border-radius:99px}
-::-webkit-scrollbar-thumb:hover{background:rgba(34,211,238,.35)}`;
+::-webkit-scrollbar-thumb:hover{background:rgba(34,211,238,.35)}
+@media(max-width:560px){.bigsearch{flex-wrap:wrap}.bigsearch input{flex:1 1 100%;min-width:0}.bigsearch select{flex:1 1 auto}.bigsearch .btn{flex:1 1 100%;margin-top:2px}}`;
 
 /* ---------- PWA assets (icons inlined at build, meta token injected at deploy) ---------- */
 const GOOGLE_SITE_VERIFICATION = '__GSC_TOKEN__';
