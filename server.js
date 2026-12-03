@@ -236,6 +236,18 @@ input[type=file]{color:var(--mut)}
 ::-webkit-scrollbar{width:9px;height:9px}
 ::-webkit-scrollbar-thumb{background:rgba(255,255,255,.12);border-radius:99px}
 ::-webkit-scrollbar-thumb:hover{background:rgba(34,211,238,.35)}
+.reels{scroll-snap-type:y mandatory;overflow-y:auto;height:calc(100dvh - 120px);border-radius:var(--rad);scrollbar-width:none}
+.reels::-webkit-scrollbar{display:none}
+.reel{position:relative;scroll-snap-align:start;height:calc(100dvh - 120px);border-radius:var(--rad);overflow:hidden;margin-bottom:10px;background:#000}
+.rmedia{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
+.rmedia video,.rmedia img{width:100%;height:100%;object-fit:contain;background:#000}
+.rover{position:absolute;inset-inline:0;bottom:0;padding:18px 16px 20px;background:linear-gradient(0deg,rgba(0,0,0,.82),transparent);color:#fff}
+.rprice{font-weight:900;font-size:22px;color:var(--t1);filter:drop-shadow(0 0 12px rgba(34,211,238,.5))}
+.rtitle{font-weight:800;font-size:17px;margin:2px 0}
+.rmeta{color:rgba(255,255,255,.75);font-size:13px}
+.rbtns{margin-top:10px;display:flex;gap:8px}
+.rhint{text-align:center;color:var(--mut);font-size:12.5px;margin-top:8px}
+video.main{width:100%;max-height:340px;background:#000;border-radius:14px}
 @media(max-width:560px){.bigsearch{flex-wrap:wrap}.bigsearch input{flex:1 1 100%;min-width:0}.bigsearch select{flex:1 1 auto}.bigsearch .btn{flex:1 1 100%;margin-top:2px}}`;
 
 /* ---------- PWA assets (icons inlined at build, meta token injected at deploy) ---------- */
@@ -310,7 +322,7 @@ ${GOOGLE_SITE_VERIFICATION?'<meta name="google-site-verification" content="'+esc
 </div></footer>
 <nav class="bnav">
   <a href="/" data-p="/"><span class="ic">🏠</span>الرئيسية</a>
-  <a href="/listings" data-p="/listings"><span class="ic">🗂️</span>الإعلانات</a>
+  <a href="/reels" data-p="/reels"><span class="ic">🎬</span>ريلز</a>
   <a class="fab" href="/post" aria-label="أضف إعلان">+</a>
   <a href="/messages" data-p="/messages"><span class="ic">💬</span>رسائلي</a>
   <a href="${user?'/account':'/login'}" data-p="/account"><span class="ic">👤</span>${user?'حسابي':'دخول'}</a>
@@ -321,13 +333,14 @@ ${GOOGLE_SITE_VERIFICATION?'<meta name="google-site-verification" content="'+esc
 
 async function listingCard(l){
   const img = await get('SELECT id FROM images WHERE listing_id=? ORDER BY id LIMIT 1', l.id);
+  const vbadge = l.video_url ? '<span class="fbadge" style="inset-inline-end:auto;inset-inline-start:10px;background:linear-gradient(120deg,#06b6d4,#8b5cf6);color:#fff">🎬 فيديو</span>' : '';
   const seller = await get('SELECT id,name,verified,city FROM users WHERE id=?', l.user_id);
   const r = await ratingOf(seller.id);
   return `<a class="card" href="/listing/${l.id}">
     <div class="thumb">${img?`<img src="/img/${img.id}" alt="" loading="lazy">`:'<div class="noimg">'+(CAT_ICON[l.category]||'📦')+'</div>'}
       <div class="pricechip">${l.price!=null? esc(String(l.price))+' ₺':'تواصل للسعر'}</div></div>
     <div class="cbody">
-      ${featuredBadge(l)}
+      ${vbadge}${featuredBadge(l)}
       <div class="ctitle">${esc(l.title)}</div>
       <div class="cmeta">📍 ${esc(l.city)} · ${esc(l.category)}</div>
       <div class="csell"><span class="mavatar">${esc(seller.name[0])}</span><span>${esc(seller.name)}</span>${seller.verified?' <span class="vbadge">✔</span>':''}<span style="margin-inline-start:auto">${starSmall(r)}</span></div>
@@ -337,7 +350,29 @@ async function cards(rows){ const out = []; for(const l of rows) out.push(await 
 
 const app = express();
 app.use(express.urlencoded({ extended: true }));
-const upload = multer({ storage: multer.memoryStorage(), limits: { files: 5, fileSize: 8*1024*1024 } });
+async function cldUploadVideo(buffer, mime){
+  const cloud = process.env.CLOUDINARY_CLOUD_NAME, key = process.env.CLOUDINARY_API_KEY, sec = process.env.CLOUDINARY_API_SECRET;
+  if(!cloud || !key || !sec) return { error: 'no-env' };
+  const ts = Math.floor(Date.now()/1000);
+  const toSign = 'folder=sooqna&timestamp=' + ts + sec;
+  const sig = crypto.createHash('sha1').update(toSign).digest('hex');
+  const fd = new FormData();
+  fd.append('file', new Blob([buffer], { type: mime || 'video/mp4' }), 'video.' + ((mime||'').includes('webm') ? 'webm' : 'mp4'));
+  fd.append('api_key', key); fd.append('timestamp', String(ts)); fd.append('folder', 'sooqna'); fd.append('signature', sig);
+  try{
+    const r = await fetch('https://api.cloudinary.com/v1_1/' + cloud + '/video/upload', { method: 'POST', body: fd });
+    const j = await r.json();
+    if(j.secure_url) return { url: j.secure_url };
+    return { error: (j.error && j.error.message) || 'upload-failed' };
+  }catch(e){ return { error: String(e && e.message || e) }; }
+}
+function cldVideo(url, w){
+  if(!url) return '';
+  return url.replace('/upload/', '/upload/f_mp4,q_auto,ac_aac' + (w ? ',w_' + w : '') + '/');
+}
+
+const upload = multer({ storage: multer.memoryStorage(), limits: { files: 6, fileSize: 50*1024*1024 } });
+const uploadPost = upload.fields([{name:'photos',maxCount:5},{name:'video',maxCount:1}]);
 
 async function currentUser(req){
   const m = /(?:^|;\s*)sid=([a-f0-9]+)/.exec(req.headers.cookie || '');
@@ -462,6 +497,7 @@ app.get('/listing/:id', async (req,res)=>{
   const l = await get('SELECT * FROM listings WHERE id=?', req.params.id);
   if(!l) return res.status(404).send(layout('غير موجود', req.user, '<div class="panel empty"><div class="big">🔍</div><h2>الإعلان غير موجود</h2></div>'));
   const imgs = await all('SELECT id FROM images WHERE listing_id=?', l.id);
+  const vidTag = l.video_url ? `<video class="main" src="${cldVideo(l.video_url, 720)}" controls playsinline preload="metadata"></video>` : '';
   const s = await get('SELECT id,name,verified,created_at,city,phone FROM users WHERE id=?', l.user_id);
   const r = await ratingOf(s.id);
   const mine = req.user && req.user.id === s.id;
@@ -481,7 +517,7 @@ app.get('/listing/:id', async (req,res)=>{
   </div>`;
   const body = `<div class="detail">
     <div>
-      <div class="gallery">${imgs.length? imgs.map((p,i)=> i===0? `<img class="main" id="mainimg" src="/img/${p.id}">` : `<img class="thumbi" src="/img/${p.id}" onclick="document.getElementById('mainimg').src=this.src;document.querySelectorAll('.thumbi').forEach(t=>t.classList.remove('on'));this.classList.add('on')">`).join('') : '<div class="noimg big">'+(CAT_ICON[l.category]||'📦')+'</div>'}</div>
+      <div class="gallery">${vidTag}${imgs.length? imgs.map((p,i)=> (i===0 && !vidTag)? `<img class="main" id="mainimg" src="/img/${p.id}">` : `<img class="thumbi" src="/img/${p.id}" onclick="document.getElementById('mainimg').src=this.src;document.querySelectorAll('.thumbi').forEach(t=>t.classList.remove('on'));this.classList.add('on')">`).join('') : '<div class="noimg big">'+(CAT_ICON[l.category]||'📦')+'</div>'}</div>
       <div class="panel"><h3 style="margin-bottom:8px">الوصف</h3><p class="desc">${esc(l.description||'')}</p></div>
     </div>
     <div>
@@ -512,17 +548,25 @@ app.get('/post', (req,res)=>{
     <label>السعر (ليرة تركية)<input name="price" type="number" min="0" step="1" placeholder="اتركه فارغاً للتفاوض"></label>
     <label>الوصف<textarea name="description" rows="5" placeholder="حالة الغرض، سبب البيع، طريقة التسليم…"></textarea></label>
     <label>صور (حتى 5)<input type="file" name="photos" accept="image/*" multiple></label>
+    <label>فيديو (اختياري، حتى 50MB — يظهر بالريلز 🎬)<input type="file" name="video" accept="video/mp4,video/webm,video/quicktime"></label>
     <button class="btn primary block">نشر الإعلان</button>
   </form></div>`;
   res.send(layout('أضف إعلان', req.user, body));
 });
-app.post('/post', upload.array('photos', 5), async (req,res)=>{
+app.post('/post', uploadPost, async (req,res)=>{
   if(needAuth(req,res)) return;
   const { title, description, price, category, city } = req.body;
-  const info = await run('INSERT INTO listings(user_id,title,description,price,category,city) VALUES(?,?,?,?,?,?)',
-    req.user.id, title||'', description||'', price===''?null:Number(price), category, city);
+  let videoUrl = null;
+  const vf = req.files && req.files.video && req.files.video[0];
+  if(vf){
+    const up = await cldUploadVideo(vf.buffer, vf.mimetype);
+    if(up.error) return res.send(layout('خطأ', req.user, '<div class="panel formp"><div class="err">فشل رفع الفيديو — جرّب ملف أصغر أو صيغة MP4. الإعلان ما اتنشر.</div><a class="btn ghost block" href="/post">رجوع</a></div>'));
+    videoUrl = up.url;
+  }
+  const info = await run('INSERT INTO listings(user_id,title,description,price,category,city,video_url) VALUES(?,?,?,?,?,?,?)',
+    req.user.id, title||'', description||'', price===''?null:Number(price), category, city, videoUrl);
   const lid = Number(info.lastInsertRowid);
-  for(const f of (req.files||[])){
+  for(const f of ((req.files && req.files.photos) || [])){
     await run('INSERT INTO images(listing_id,mime,data) VALUES(?,?,?)', lid, f.mimetype||'image/jpeg', f.buffer);
   }
   res.redirect('/listing/'+lid);
@@ -582,7 +626,16 @@ app.get('/account', async (req,res)=>{
   const mine = await all('SELECT * FROM listings WHERE user_id=? ORDER BY id DESC', u.id);
   const v = await get('SELECT * FROM verifications WHERE user_id=? ORDER BY id DESC LIMIT 1', u.id);
   const r = await ratingOf(u.id);
+  const nThreads = (await get('SELECT COUNT(*) c FROM threads WHERE buyer_id=?', u.id)).c
+    + (await get('SELECT COUNT(*) c FROM threads JOIN listings ON listings.id=threads.listing_id WHERE listings.user_id=?', u.id)).c;
+  const ok = req.query.ok ? '<div class="ok">تم حفظ التعديلات ✔</div>' : '';
+  const err = req.query.err ? '<div class="err">كلمة السر الحالية غلط.</div>' : '';
   const body = `<h2 class="sect">حسابي</h2>
+  <div class="kpis">
+    <div class="kpi"><b>${mine.length}</b><span>إعلان</span></div>
+    <div class="kpi"><b>${nThreads}</b><span>محادثة</span></div>
+    <div class="kpi"><b>${r.count}</b><span>تقييم</span></div>
+  </div>
   <div class="panel">
     <b style="font-size:17px">${esc(u.name)}</b> ${u.verified?'<span class="vbadge">✔ موثّق</span>':''} · ${esc(u.email)} · 📍 ${esc(u.city||'')}<br>
     <span class="stars">${stars(r.avg)}</span> <span class="muted">${r.count} تقييم</span>
@@ -599,7 +652,20 @@ app.get('/account', async (req,res)=>{
     </div>
   </div>
   <h3 class="sect">إعلاناتي (${mine.length})</h3>
-  <div class="grid">${await cards(mine) || '<div class="panel empty"><div class="big">📦</div>ما عندك إعلانات. <a href="/post">أضف أول إعلان</a></div>'}</div>`;
+  <div class="grid">${await cards(mine) || '<div class="panel empty"><div class="big">📦</div>ما عندك إعلانات. <a href="/post">أضف أول إعلان</a></div>'}</div>
+  <h3 class="sect">إعدادات الحساب</h3>
+  <div class="panel">
+    ${ok}${err}
+    <form method="post" action="/account/update">
+      <label>الاسم<input name="name" value="${esc(u.name)}" required maxlength="60"></label>
+      <label>المدينة<select name="city">${CITIES.filter(c=>c!=='الكل').map(c=>`<option ${c===u.city?'selected':''}>${c}</option>`).join('')}</select></label>
+      <label>رقم الهاتف (واتساب) — اتركه فارغاً لإخفائه<input name="phone" value="${esc(u.phone||'')}" placeholder="+90…"></label>
+      <label>كلمة سر جديدة (اتركها فارغة إذا ما بدك تغيّرها)<input name="new_password" type="password" minlength="6" placeholder="••••••"></label>
+      <label>كلمة السر الحالية (مطلوبة فقط لتغيير كلمة السر)<input name="cur_password" type="password" placeholder="••••••"></label>
+      <button class="btn primary block">حفظ التعديلات</button>
+    </form>
+  </div>
+  <a class="btn danger block" href="/logout" style="text-align:center">تسجيل الخروج</a>`;
   res.send(layout('حسابي', req.user, body));
 });
 app.post('/verify', async (req,res)=>{
@@ -607,6 +673,49 @@ app.post('/verify', async (req,res)=>{
   await run('INSERT INTO verifications(user_id,full_name,id_number) VALUES(?,?,?)',
     req.user.id, req.body.full_name||'', req.body.id_number||'');
   res.redirect('/account');
+});
+
+
+app.post('/account/update', async (req,res)=>{
+  if(needAuth(req,res)) return;
+  const u = req.user;
+  const { name, city, phone, new_password, cur_password } = req.body;
+  if(new_password){
+    const row = await get('SELECT pass_hash,salt FROM users WHERE id=?', u.id);
+    if(hashPass(cur_password||'', row.salt)!==row.pass_hash) return res.redirect('/account?err=1');
+    const salt = randSalt();
+    await run('UPDATE users SET pass_hash=?, salt=? WHERE id=?', hashPass(new_password, salt), salt, u.id);
+  }
+  await run('UPDATE users SET name=?, city=?, phone=? WHERE id=?', (name||u.name).slice(0,60), city||u.city, (phone==null? u.phone : String(phone).slice(0,30)), u.id);
+  res.redirect('/account?ok=1');
+});
+
+/* ---------- Reels feed ---------- */
+app.get('/reels', async (req,res)=>{
+  const ls = await all("SELECT * FROM listings WHERE status='active' ORDER BY (video_url IS NOT NULL) DESC, id DESC LIMIT 60");
+  const slides = [];
+  for(const l of ls){
+    const s = await get('SELECT id,name,verified,city FROM users WHERE id=?', l.user_id);
+    const img = await get('SELECT id FROM images WHERE listing_id=? ORDER BY id LIMIT 1', l.id);
+    const media = l.video_url
+      ? `<video src="${cldVideo(l.video_url, 720)}" autoplay muted loop playsinline preload="metadata"></video>`
+      : img ? `<img src="/img/${img.id}" loading="lazy">` : `<div class="noimg big">${CAT_ICON[l.category]||'📦'}</div>`;
+    slides.push(`<section class="reel" data-id="${l.id}">
+      <div class="rmedia">${media}</div>
+      <div class="rover">
+        <div class="rprice">${l.price!=null? esc(String(l.price))+' ₺':'تواصل للسعر'}</div>
+        <div class="rtitle">${esc(l.title)}</div>
+        <div class="rmeta">📍 ${esc(l.city)} · ${esc(s.name)} ${s.verified?'✔':''}</div>
+        <div class="rbtns">
+          <a class="btn primary sm" href="/listing/${l.id}">شوف الإعلان</a>
+          <form method="post" action="/listing/${l.id}/contact" style="display:inline"><button class="btn ghost sm">💬 راسل البائع</button></form>
+        </div>
+      </div>
+    </section>`);
+  }
+  const body = `<div class="reels">${slides.join('') || '<div class="panel empty"><div class="big">🎬</div>لسا ما في إعلانات بالريلز. <a href="/post">أضف إعلان</a></div>'}</div>
+  <div class="rhint">اسحب لفوق/لتحت 🎬</div>`;
+  res.send(layout('ريلز', req.user, body, { nav: 'reels' }));
 });
 
 /* ---------- Public profile ---------- */
@@ -876,6 +985,7 @@ async function seed(){
 (async ()=>{
   try{
     await db.batch(SCHEMA.map(sql=>({ sql, args: [] })), 'write');
+    try{ await db.execute("ALTER TABLE listings ADD COLUMN video_url TEXT"); }catch(e){}
     await seed();
     const PORT = process.env.PORT || 3000;
     app.listen(PORT, ()=>console.log('sooqna on http://localhost:'+PORT+' (db: '+(process.env.TURSO_DB_URL?'turso':'local file')+')'));
