@@ -620,19 +620,29 @@ app.post('/post', uploadPost, async (req,res)=>{
 /* ---------- Auth ---------- */
 app.get('/register', (req,res)=> res.send(layout('حساب جديد', req.user, authForm('register', req.query.err))));
 app.post('/register', async (req,res)=>{
-  const { name, email, phone, password, city } = req.body;
-  if(!name || !email || !password) return res.redirect('/register?err=1');
-  if(await get('SELECT id FROM users WHERE email=?', email)) return res.redirect('/register?err=2');
+  const { phone, password, city } = req.body;
+  const uname = String(req.body.username||'').trim().toLowerCase();
+  const name = String(req.body.name||'').trim() || uname;
+  if(!uname || !password) return res.redirect('/register?err=1');
+  if(!/^[\p{L}\p{N}_.\-]{3,24}$/u.test(uname)) return res.redirect('/register?err=4');
+  if(String(password).length < 6) return res.redirect('/register?err=5');
+  const ex = await get('SELECT * FROM users WHERE LOWER(email)=?', uname);
+  if(ex){
+    /* double-tap / retry after a slow load: same username + same password just signs in */
+    if(!ex.banned && hashPass(password, ex.salt) === ex.pass_hash){ await login(res, ex.id); return res.redirect('/'); }
+    return res.redirect('/register?err=2');
+  }
   const salt = crypto.randomBytes(16).toString('hex');
   const info = await run('INSERT INTO users(name,email,phone,pass_hash,salt,city) VALUES(?,?,?,?,?,?)',
-    name, email, phone||'', hashPass(password,salt), salt, city||'');
+    name, uname, phone||'', hashPass(password,salt), salt, city||'');
   await login(res, Number(info.lastInsertRowid));
   res.redirect('/');
 });
 app.get('/login', (req,res)=> res.send(layout('تسجيل الدخول', req.user, authForm('login', req.query.err))));
 app.post('/login', async (req,res)=>{
-  const { email, password } = req.body;
-  const u = await get('SELECT * FROM users WHERE email=?', email||'');
+  const password = req.body.password;
+  const ident = String(req.body.username || req.body.email || '').trim().toLowerCase();
+  const u = await get('SELECT * FROM users WHERE LOWER(email)=?', ident);
   if(!u || hashPass(password||'', u.salt) !== u.pass_hash) return res.redirect('/login?err=1');
   if(u.banned) return res.redirect('/login?err=3');
   await login(res, u.id);
@@ -649,14 +659,14 @@ async function login(res, uid){
   res.setHeader('Set-Cookie', `sid=${t}; Path=/; HttpOnly; SameSite=Lax; Max-Age=2592000`);
 }
 function authForm(mode, err){
-  const errs = {1:'البيانات ناقصة أو غلط',2:'هذا الإيميل مسجل من قبل',3:'هذا الحساب محظور'};
+  const errs = {1:'البيانات ناقصة أو غلط',2:'اسم المستخدم هذا مأخوذ، جرّب اسم ثاني',3:'هذا الحساب محظور',4:'اسم المستخدم لازم يكون 3 إلى 24 حرف: حروف أو أرقام أو _ . -  بدون مسافات',5:'كلمة السر لازم تكون 6 أحرف على الأقل'};
   return `<div class="panel formp"><h2>${mode==='login'?'تسجيل الدخول':'إنشاء حساب جديد'}</h2>
   ${err?`<div class="err">${errs[err]||'خطأ'}</div>`:''}
-  <form method="post" action="/${mode}">
-    ${mode==='register'?`<label>الاسم<input name="name" required></label>
+  <form method="post" action="/${mode}" onsubmit="var b=this.querySelector('button');if(b.disabled)return false;b.disabled=true;b.style.opacity=.6">
+    ${mode==='register'?`<label>الاسم الظاهر (اختياري)<input name="name"></label>
     <label>رقم الهاتف (واتساب)<input name="phone" placeholder="+90…"></label>
     <label>المدينة<select name="city">${CITIES.filter(c=>c!=='الكل').map(c=>`<option>${c}</option>`).join('')}</select></label>`:''}
-    <label>الإيميل<input name="email" type="email" required></label>
+    <label>اسم المستخدم<input name="username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required ${mode==='register'?'placeholder="مثال: ahmad_92" minlength="3" maxlength="24"':''}></label>
     <label>كلمة السر<input name="password" type="password" required minlength="6"></label>
     <button class="btn primary block">${mode==='login'?'دخول':'إنشاء الحساب'}</button>
   </form>
