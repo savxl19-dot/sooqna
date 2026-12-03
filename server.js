@@ -262,7 +262,7 @@ video.main{width:100%;max-height:340px;background:#000;border-radius:14px}
 .offer.dec{background:rgba(248,113,113,.08);border-color:rgba(248,113,113,.3);color:var(--danger)}
 .cmnt{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.05);font-size:14.5px}
 .cmnt:last-of-type{border-bottom:none}
-@media(max-width:760px){.reels,.reel{height:calc(100dvh - 205px)}}
+@media(max-width:760px){.reels,.reel{height:calc(100dvh - 238px)}.rhint{display:none}}
 @media(max-width:560px){.bigsearch{flex-wrap:wrap}.bigsearch input{flex:1 1 100%;min-width:0}.bigsearch select{flex:1 1 auto}.bigsearch .btn{flex:1 1 100%;margin-top:2px}}`;
 
 /* ---------- PWA assets (icons inlined at build, meta token injected at deploy) ---------- */
