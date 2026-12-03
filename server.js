@@ -262,7 +262,8 @@ video.main{width:100%;max-height:340px;background:#000;border-radius:14px}
 .offer.dec{background:rgba(248,113,113,.08);border-color:rgba(248,113,113,.3);color:var(--danger)}
 .cmnt{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.05);font-size:14.5px}
 .cmnt:last-of-type{border-bottom:none}
-@media(max-width:760px){.reels,.reel{height:calc(100dvh - 238px)}.rhint{display:none}}
+@media(max-width:760px){.reels,.reel{height:calc(100svh - 250px);min-height:380px}.rhint{display:none}.rover{padding-bottom:calc(112px + env(safe-area-inset-bottom))}.rbtns{flex-wrap:wrap}.rbtns .btn{flex:1 1 auto;justify-content:center}.rmeta{line-height:1.6}
+.panel{overflow-x:auto}.tbl{display:block;overflow-x:auto;white-space:nowrap;-webkit-overflow-scrolling:touch}.tbl td,.tbl th{padding:8px 7px;font-size:13px}.tbl td form{display:inline}.tabs{flex-wrap:nowrap;overflow-x:auto;gap:6px;scrollbar-width:none;padding-bottom:4px}.tabs a{white-space:nowrap;padding:7px 14px;font-size:13px;flex:0 0 auto}.sect{font-size:20px}}
 @media(max-width:560px){.bigsearch{flex-wrap:wrap}.bigsearch input{flex:1 1 100%;min-width:0}.bigsearch select{flex:1 1 auto}.bigsearch .btn{flex:1 1 100%;margin-top:2px}}`;
 
 /* ---------- PWA assets (icons inlined at build, meta token injected at deploy) ---------- */
