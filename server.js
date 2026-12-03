@@ -266,7 +266,42 @@ video.main{width:100%;max-height:340px;background:#000;border-radius:14px}
 .cmnt:last-of-type{border-bottom:none}
 @media(max-width:760px){.reels,.reel{height:calc(100svh - 250px);min-height:380px}.rhint{display:none}.rover{padding-bottom:calc(112px + env(safe-area-inset-bottom))}.rbtns{flex-wrap:wrap}.rbtns .btn{flex:1 1 auto;justify-content:center}.rmeta{line-height:1.6}
 .panel{overflow-x:auto}.tbl,.tbl tbody{display:block;width:100%}.tbl tr:has(th){display:none}.tbl tr{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;padding:11px 4px;border-bottom:1px solid rgba(255,255,255,.07)}.tbl td{display:inline-block;padding:0;border:0;font-size:14px;max-width:100%;overflow-wrap:anywhere}.tbl td form{display:inline}.tbl td .btn{margin:2px 0}.tabs{flex-wrap:nowrap;overflow-x:auto;gap:6px;scrollbar-width:none;padding-bottom:4px}.tabs a{white-space:nowrap;padding:7px 14px;font-size:13px;flex:0 0 auto}.sect{font-size:20px}}
-@media(max-width:560px){.bigsearch{flex-wrap:wrap}.bigsearch input{flex:1 1 100%;min-width:0}.bigsearch select{flex:1 1 auto}.bigsearch .btn{flex:1 1 100%;margin-top:2px}}`;
+@media(max-width:560px){.bigsearch{flex-wrap:wrap}.bigsearch input{flex:1 1 100%;min-width:0}.bigsearch select{flex:1 1 auto}.bigsearch .btn{flex:1 1 100%;margin-top:2px}}
+body:before{background:radial-gradient(1.5px 1.5px at 20px 30px,rgba(255,255,255,.55),transparent 60%),radial-gradient(1px 1px at 120px 90px,rgba(255,255,255,.4),transparent 60%),radial-gradient(1.5px 1.5px at 210px 170px,rgba(103,232,249,.55),transparent 60%),radial-gradient(1px 1px at 270px 40px,rgba(255,255,255,.35),transparent 60%),radial-gradient(900px 520px at 88% -8%,rgba(139,92,246,.26),transparent 62%),radial-gradient(760px 520px at 4% 12%,rgba(34,211,238,.20),transparent 62%),radial-gradient(700px 520px at 60% 108%,rgba(236,72,153,.11),transparent 62%),linear-gradient(180deg,#060a18,#04060d);background-size:300px 220px,300px 220px,300px 220px,300px 220px,auto,auto,auto,auto}
+.auth{position:relative;min-height:calc(100svh - 250px);display:grid;place-items:center;padding:22px 0 40px}
+.auth .orb{position:absolute;border-radius:50%;filter:blur(46px);opacity:.55;pointer-events:none;will-change:transform}
+.auth .o1{width:240px;height:240px;background:#8b5cf6;top:2%;right:6%;animation:fl1 14s ease-in-out infinite alternate}
+.auth .o2{width:220px;height:220px;background:#22d3ee;bottom:4%;left:4%;animation:fl2 17s ease-in-out infinite alternate}
+@keyframes fl1{to{transform:translate3d(-40px,50px,0) scale(1.12)}}
+@keyframes fl2{to{transform:translate3d(50px,-40px,0) scale(1.15)}}
+.acard{position:relative;width:100%;max-width:410px;padding:30px 26px 26px;border-radius:26px;background:linear-gradient(160deg,rgba(255,255,255,.075),rgba(255,255,255,.02));border:1px solid rgba(255,255,255,.12);backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);box-shadow:0 24px 70px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.12);animation:aIn .7s cubic-bezier(.2,.8,.2,1) both}
+.acard:before{content:'';position:absolute;inset:-1px;border-radius:27px;padding:1px;background:linear-gradient(120deg,rgba(34,211,238,.9),rgba(139,92,246,.9),rgba(236,72,153,.6),rgba(34,211,238,.9));background-size:300% 300%;animation:bd 6s linear infinite;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;opacity:.75;pointer-events:none}
+@keyframes bd{to{background-position:300% 0}}
+@keyframes aIn{from{opacity:0;transform:translateY(26px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes aUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.acard .alogo{text-align:center;font-size:44px;font-weight:900;line-height:1.1;animation:aUp .6s .1s both}
+.acard .alogo span{background:linear-gradient(120deg,var(--t1),var(--t2));-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 18px rgba(34,211,238,.45))}
+.acard h2{text-align:center;font-size:21px;font-weight:900;margin:6px 0 2px;animation:aUp .6s .16s both}
+.acard .asub{text-align:center;color:var(--mut);font-size:14px;margin-bottom:8px;animation:aUp .6s .2s both}
+.acard form>*{animation:aUp .55s both}.acard form>*:nth-child(1){animation-delay:.24s}.acard form>*:nth-child(2){animation-delay:.3s}.acard form>*:nth-child(3){animation-delay:.36s}.acard form>*:nth-child(4){animation-delay:.42s}.acard form>*:nth-child(5){animation-delay:.48s}.acard form>*:nth-child(6){animation-delay:.54s}
+.acard form label{margin:14px 0 6px}
+.fld{position:relative;display:block}
+.fld svg{position:absolute;inset-inline-start:14px;top:50%;width:19px;height:19px;margin-top:-9.5px;stroke:var(--mut);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;transition:stroke .25s;pointer-events:none}
+.fld input,.fld select{width:100%;padding-inline-start:44px!important;height:50px;border-radius:15px;background:rgba(5,8,18,.55);border:1px solid rgba(255,255,255,.1);transition:border-color .25s,box-shadow .25s,background .25s}
+.fld input:focus,.fld select:focus{outline:none;border-color:rgba(34,211,238,.75);box-shadow:0 0 0 4px rgba(34,211,238,.13),0 0 24px rgba(34,211,238,.18);background:rgba(5,8,18,.8)}
+.fld:focus-within svg{stroke:var(--t1)}
+.fld .eye{position:absolute;inset-inline-end:8px;top:50%;margin-top:-18px;width:36px;height:36px;border:0;background:none;color:var(--mut);font-size:17px;cursor:pointer;border-radius:10px}
+.fld.pw input{padding-inline-end:46px!important}
+.acard .abtn{position:relative;overflow:hidden;width:100%;height:52px;margin-top:20px;border:0;border-radius:15px;font:inherit;font-size:16.5px;font-weight:900;color:#fff;cursor:pointer;background:linear-gradient(120deg,#06b6d4,#6366f1 55%,#a855f7);background-size:180% 100%;box-shadow:0 10px 30px rgba(99,102,241,.45);transition:transform .2s,box-shadow .25s,background-position .5s}
+.acard .abtn:hover{background-position:100% 0;box-shadow:0 14px 38px rgba(99,102,241,.6)}.acard .abtn:active{transform:scale(.97)}
+.acard .abtn:after{content:'';position:absolute;top:0;bottom:0;width:60px;left:-90px;background:linear-gradient(100deg,transparent,rgba(255,255,255,.4),transparent);transform:skewX(-20deg);animation:shn 3.6s 1.2s ease-in-out infinite}
+@keyframes shn{0%,55%{left:-90px}100%{left:130%}}
+.acard .aalt{text-align:center;color:var(--mut);font-size:14px;margin-top:18px}
+.acard .aalt a{color:var(--t1);font-weight:800}
+.acard .hint{color:var(--mut);font-size:12.5px;margin-top:5px}
+@media(prefers-reduced-motion:reduce){.auth .orb,.acard,.acard:before,.acard *,.acard .abtn:after{animation:none!important}}
+@media(max-width:560px){.auth .orb{filter:blur(36px);opacity:.4}.acard{padding:26px 20px 22px;border-radius:22px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}.acard .alogo{font-size:38px}}
+`;
 
 /* ---------- PWA assets (icons inlined at build, meta token injected at deploy) ---------- */
 const GOOGLE_SITE_VERIFICATION = '__GSC_TOKEN__';
@@ -660,18 +695,29 @@ async function login(res, uid){
 }
 function authForm(mode, err){
   const errs = {1:'البيانات ناقصة أو غلط',2:'اسم المستخدم هذا مأخوذ، جرّب اسم ثاني',3:'هذا الحساب محظور',4:'اسم المستخدم لازم يكون 3 إلى 24 حرف: حروف أو أرقام أو _ . -  بدون مسافات',5:'كلمة السر لازم تكون 6 أحرف على الأقل'};
-  return `<div class="panel formp"><h2>${mode==='login'?'تسجيل الدخول':'إنشاء حساب جديد'}</h2>
+  const R = mode==='register';
+  const ic = {
+    user:'<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>',
+    lock:'<svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>',
+    badge:'<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="11" r="2.2"/><path d="M14 10h4M14 14h3M6 16c.6-1.6 5.4-1.6 6 0"/></svg>',
+    phone:'<svg viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="3"/><path d="M11 18h2"/></svg>',
+    pin:'<svg viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>'
+  };
+  return `<div class="auth"><i class="orb o1"></i><i class="orb o2"></i>
+  <div class="acard"><div class="alogo">سوق<span>نا</span></div>
+  <h2>${R?'أنشئ حسابك':'أهلاً فيك من جديد'}</h2>
+  <div class="asub">${R?'اسم مستخدم وكلمة سر بس، بدون إيميل':'سجّل دخولك لتكمل'}</div>
   ${err?`<div class="err">${errs[err]||'خطأ'}</div>`:''}
-  <form method="post" action="/${mode}" onsubmit="var b=this.querySelector('button');if(b.disabled)return false;b.disabled=true;b.style.opacity=.6">
-    ${mode==='register'?`<label>الاسم الظاهر (اختياري)<input name="name"></label>
-    <label>رقم الهاتف (واتساب)<input name="phone" placeholder="+90…"></label>
-    <label>المدينة<select name="city">${CITIES.filter(c=>c!=='الكل').map(c=>`<option>${c}</option>`).join('')}</select></label>`:''}
-    <label>اسم المستخدم<input name="username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required ${mode==='register'?'placeholder="مثال: ahmad_92" minlength="3" maxlength="24"':''}></label>
-    <label>كلمة السر<input name="password" type="password" required minlength="6"></label>
-    <button class="btn primary block">${mode==='login'?'دخول':'إنشاء الحساب'}</button>
+  <form method="post" action="/${mode}" onsubmit="var b=this.querySelector('.abtn');if(b.disabled)return false;b.disabled=true;b.style.opacity=.65;b.textContent='جاري المعالجة…'">
+    <div><label>اسم المستخدم</label><span class="fld">${ic.user}<input name="username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required ${R?'placeholder="مثال: ahmad_92" minlength="3" maxlength="24"':'placeholder="اسم المستخدم"'}></span>${R?'<div class="hint">حروف أو أرقام أو _ . - (من 3 إلى 24)</div>':''}</div>
+    <div><label>كلمة السر</label><span class="fld pw">${ic.lock}<input name="password" id="pw" type="password" autocomplete="${R?'new-password':'current-password'}" required minlength="6" placeholder="${R?'6 أحرف على الأقل':'كلمة السر'}"><button type="button" class="eye" aria-label="إظهار" onclick="var i=document.getElementById('pw');i.type=i.type==='password'?'text':'password'">👁</button></span></div>
+    ${R?`<div><label>الاسم الظاهر (اختياري)</label><span class="fld">${ic.badge}<input name="name" placeholder="مثال: أحمد"></span></div>
+    <div><label>رقم الواتساب (اختياري)</label><span class="fld">${ic.phone}<input name="phone" type="tel" placeholder="+90…"></span></div>
+    <div><label>المدينة</label><span class="fld">${ic.pin}<select name="city">${CITIES.filter(c=>c!=='الكل').map(c=>`<option>${c}</option>`).join('')}</select></span></div>`:''}
+    <button class="abtn">${R?'إنشاء الحساب':'دخول'}</button>
   </form>
-  ${mode==='login'?'<p class="muted" style="margin-top:12px">ما عندك حساب؟ <a href="/register">سجّل هون</a></p>':'<p class="muted" style="margin-top:12px">عندك حساب؟ <a href="/login">ادخل</a></p>'}
-  </div>`;
+  <div class="aalt">${R?'عندك حساب؟ <a href="/login">ادخل</a>':'ما عندك حساب؟ <a href="/register">سجّل هون</a>'}</div>
+  </div></div>`;
 }
 
 /* ---------- Account / verification ---------- */
