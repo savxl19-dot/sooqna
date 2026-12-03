@@ -341,6 +341,7 @@ ${GOOGLE_SITE_VERIFICATION?'<meta name="google-site-verification" content="'+esc
   <a href="/reels" data-p="/reels"><span class="ic">🎬</span>ريلز</a>
   <a class="fab" href="/post" aria-label="أضف إعلان">+</a>
   <a href="/messages" data-p="/messages"><span class="ic">💬</span>رسائلي</a>
+  ${user&&user.role==='admin'?'<a href="/admin" data-p="/admin"><span class="ic">🛡️</span>الإدارة</a>':''}
   <a href="${user?'/account':'/login'}" data-p="/account"><span class="ic">👤</span>${user?'حسابي':'دخول'}</a>
 </nav>
 <script>${PWA_SCRIPT}${opts.script||''}</script>
@@ -703,6 +704,7 @@ app.get('/account', async (req,res)=>{
       <button class="btn primary block">حفظ التعديلات</button>
     </form>
   </div>
+  ${req.user.role==='admin'?'<a class="btn primary block" href="/admin" style="text-align:center;margin-bottom:10px">🛡️ لوحة الإدارة</a>':''}
   <a class="btn danger block" href="/logout" style="text-align:center">تسجيل الخروج</a>`;
   res.send(layout('حسابي', req.user, body));
 });
