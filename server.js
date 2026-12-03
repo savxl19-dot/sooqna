@@ -42,6 +42,15 @@ const SCHEMA = [
   listing_id INTEGER NOT NULL, buyer_id INTEGER NOT NULL,
   created_at TEXT DEFAULT (datetime('now')),
   UNIQUE(listing_id, buyer_id))`,
+`CREATE TABLE IF NOT EXISTS comments(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  listing_id INTEGER NOT NULL, user_id INTEGER NOT NULL, body TEXT NOT NULL,
+  created_at TEXT DEFAULT (datetime('now')))`,
+`CREATE TABLE IF NOT EXISTS offers(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  thread_id INTEGER NOT NULL, listing_id INTEGER NOT NULL, buyer_id INTEGER NOT NULL,
+  amount REAL NOT NULL, status TEXT DEFAULT 'pending', counter_amount REAL,
+  created_at TEXT DEFAULT (datetime('now')))`,
 `CREATE TABLE IF NOT EXISTS messages(
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   thread_id INTEGER NOT NULL, sender_id INTEGER NOT NULL, body TEXT NOT NULL,
@@ -248,6 +257,12 @@ input[type=file]{color:var(--mut)}
 .rbtns{margin-top:10px;display:flex;gap:8px}
 .rhint{text-align:center;color:var(--mut);font-size:12.5px;margin-top:8px}
 video.main{width:100%;max-height:340px;background:#000;border-radius:14px}
+.offer{background:rgba(251,191,36,.08);border:1px solid rgba(251,191,36,.35);border-radius:14px;padding:12px 15px;margin-bottom:12px;font-size:14.5px}
+.offer.acc{background:rgba(52,211,153,.1);border-color:rgba(52,211,153,.4);color:var(--ok);font-size:15px}
+.offer.dec{background:rgba(248,113,113,.08);border-color:rgba(248,113,113,.3);color:var(--danger)}
+.cmnt{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.05);font-size:14.5px}
+.cmnt:last-of-type{border-bottom:none}
+@media(max-width:760px){.reels,.reel{height:calc(100dvh - 205px)}}
 @media(max-width:560px){.bigsearch{flex-wrap:wrap}.bigsearch input{flex:1 1 100%;min-width:0}.bigsearch select{flex:1 1 auto}.bigsearch .btn{flex:1 1 100%;margin-top:2px}}`;
 
 /* ---------- PWA assets (icons inlined at build, meta token injected at deploy) ---------- */
@@ -497,6 +512,8 @@ app.get('/listing/:id', async (req,res)=>{
   const l = await get('SELECT * FROM listings WHERE id=?', req.params.id);
   if(!l) return res.status(404).send(layout('غير موجود', req.user, '<div class="panel empty"><div class="big">🔍</div><h2>الإعلان غير موجود</h2></div>'));
   const imgs = await all('SELECT id FROM images WHERE listing_id=?', l.id);
+  const cmts = await all('SELECT comments.*, users.name un, users.verified uv FROM comments JOIN users ON users.id=comments.user_id WHERE listing_id=? ORDER BY comments.id DESC LIMIT 30', l.id);
+  cmts.reverse();
   const vidTag = l.video_url ? `<video class="main" src="${cldVideo(l.video_url, 720)}" controls playsinline preload="metadata"></video>` : '';
   const s = await get('SELECT id,name,verified,created_at,city,phone FROM users WHERE id=?', l.user_id);
   const r = await ratingOf(s.id);
@@ -529,7 +546,27 @@ app.get('/listing/:id', async (req,res)=>{
         ${featuredBadge(l) ? '<div style="margin-top:8px">'+featuredBadge(l)+'</div>' : ''}
       </div>
       ${mine ? '' : sellerCard}
+      ${mine ? '' : `<div class="panel">
+        <h3 style="margin-bottom:8px">💰 فاوض على السعر</h3>
+        <form method="post" action="/listing/${l.id}/offer" class="vrow">
+          <input name="amount" type="number" min="1" step="1" required placeholder="عرضك بالليرة" style="flex:1;min-width:120px">
+          <button class="btn gold sm">أرسل العرض</button>
+        </form>
+        <span class="muted" style="font-size:12.5px">العرض بيوصل للبائع عبر رسائل الموقع وهو بيرد: قبول، رفض، أو عرض مضاد.</span>
+      </div>`}
       <div class="panel safe">🛡️ <b>نصائح أمان:</b> قابل البائع بمكان عام، وما تحوّل مصاري قبل ما تشوف الغرض.</div>
+      <div class="panel" id="comments">
+        <h3 style="margin-bottom:10px">التعليقات (${cmts.length})</h3>
+        ${cmts.map(c=>`<div class="cmnt">
+          <div class="avatar" style="width:32px;height:32px;font-size:15px">${esc(c.un[0])}</div>
+          <div style="flex:1"><b>${esc(c.un)}</b> ${c.uv?'<span class="vbadge">✔</span>':''} <span class="muted" style="font-size:11.5px">${esc(String(c.created_at).slice(0,16))}</span><br>${esc(c.body)}</div>
+          ${(req.user && (req.user.id===c.user_id || req.user.id===l.user_id || req.user.role==='admin')) ? `<form method="post" action="/comment/${c.id}/del" onsubmit="return confirm('حذف التعليق؟')"><button class="btn danger sm">حذف</button></form>` : ''}
+        </div>`).join('') || '<span class="muted">لا تعليقات بعد — كون أول واحد يعلّق.</span>'}
+        ${req.user ? `<form method="post" action="/listing/${l.id}/comment" class="chatform" style="margin-top:14px">
+          <input name="body" required maxlength="500" autocomplete="off" placeholder="اكتب تعليقك…">
+          <button class="btn primary">تعليق</button>
+        </form>` : '<a class="btn ghost block" href="/login">سجّل دخولك لتعلّق</a>'}
+      </div>
     </div>
   </div>`;
   const plainDesc = String(l.description||'').replace(/\s+/g,' ').slice(0,150);
@@ -683,11 +720,67 @@ app.post('/account/update', async (req,res)=>{
   if(new_password){
     const row = await get('SELECT pass_hash,salt FROM users WHERE id=?', u.id);
     if(hashPass(cur_password||'', row.salt)!==row.pass_hash) return res.redirect('/account?err=1');
-    const salt = randSalt();
+    const salt = crypto.randomBytes(16).toString('hex');
     await run('UPDATE users SET pass_hash=?, salt=? WHERE id=?', hashPass(new_password, salt), salt, u.id);
   }
   await run('UPDATE users SET name=?, city=?, phone=? WHERE id=?', (name||u.name).slice(0,60), city||u.city, (phone==null? u.phone : String(phone).slice(0,30)), u.id);
   res.redirect('/account?ok=1');
+});
+
+app.post('/listing/:id/comment', async (req,res)=>{
+  if(needAuth(req,res)) return;
+  const l = await get('SELECT * FROM listings WHERE id=?', req.params.id);
+  if(!l) return res.redirect('/');
+  const body = (req.body.body||'').trim().slice(0,500);
+  if(body) await run('INSERT INTO comments(listing_id,user_id,body) VALUES(?,?,?)', l.id, req.user.id, body);
+  res.redirect('/listing/'+l.id+'#comments');
+});
+app.post('/comment/:id/del', async (req,res)=>{
+  if(needAuth(req,res)) return;
+  const c = await get('SELECT * FROM comments WHERE id=?', req.params.id);
+  if(!c) return res.redirect('/');
+  const l = await get('SELECT * FROM listings WHERE id=?', c.listing_id);
+  if(req.user.id!==c.user_id && req.user.id!==l.user_id && req.user.role!=='admin') return res.redirect('/listing/'+c.listing_id);
+  await run('DELETE FROM comments WHERE id=?', c.id);
+  res.redirect('/listing/'+c.listing_id+'#comments');
+});
+
+/* ---------- Negotiation ---------- */
+app.post('/listing/:id/offer', async (req,res)=>{
+  if(needAuth(req,res)) return;
+  const l = await get('SELECT * FROM listings WHERE id=?', req.params.id);
+  if(!l || l.user_id===req.user.id) return res.redirect('/');
+  const amount = Number(req.body.amount);
+  if(!amount || amount<=0) return res.redirect('/listing/'+l.id);
+  await run('INSERT OR IGNORE INTO threads(listing_id,buyer_id) VALUES(?,?)', l.id, req.user.id);
+  const t = await get('SELECT * FROM threads WHERE listing_id=? AND buyer_id=?', l.id, req.user.id);
+  await run("UPDATE offers SET status='declined' WHERE thread_id=? AND status IN ('pending','countered')", t.id);
+  await run('INSERT INTO offers(thread_id,listing_id,buyer_id,amount) VALUES(?,?,?,?)', t.id, l.id, req.user.id, amount);
+  await run('INSERT INTO messages(thread_id,sender_id,body) VALUES(?,?,?)', t.id, req.user.id, '💰 عرض سعر: '+amount+' ₺');
+  res.redirect('/thread/'+t.id);
+});
+app.post('/offer/:id/respond', async (req,res)=>{
+  if(needAuth(req,res)) return;
+  const o = await get('SELECT * FROM offers WHERE id=?', req.params.id);
+  if(!o) return res.redirect('/messages');
+  const l = await get('SELECT * FROM listings WHERE id=?', o.listing_id);
+  const t = await get('SELECT * FROM threads WHERE id=?', o.thread_id);
+  const action = req.body.action;
+  const isSeller = req.user.id===l.user_id, isBuyer = req.user.id===o.buyer_id;
+  let note = null;
+  if(o.status==='pending' && isSeller){
+    if(action==='accept'){ await run("UPDATE offers SET status='accepted' WHERE id=?", o.id); note = '✅ قبل البائع العرض: '+o.amount+' ₺ — اتفقنا 🤝'; }
+    else if(action==='decline'){ await run("UPDATE offers SET status='declined' WHERE id=?", o.id); note = '❌ رفض البائع العرض ('+o.amount+' ₺).'; }
+    else if(action==='counter'){
+      const ca = Number(req.body.counter_amount);
+      if(ca && ca>0){ await run("UPDATE offers SET status='countered', counter_amount=? WHERE id=?", ca, o.id); note = '🔁 عرض مضاد من البائع: '+ca+' ₺ (كان عرضك '+o.amount+' ₺)'; }
+    }
+  } else if(o.status==='countered' && isBuyer){
+    if(action==='accept'){ await run("UPDATE offers SET status='accepted' WHERE id=?", o.id); note = '✅ قبل المشتري العرض المضاد: '+o.counter_amount+' ₺ — اتفقنا 🤝'; }
+    else if(action==='decline'){ await run("UPDATE offers SET status='declined' WHERE id=?", o.id); note = '❌ رفض المشتري العرض المضاد.'; }
+  }
+  if(note) await run('INSERT INTO messages(thread_id,sender_id,body) VALUES(?,?,?)', t.id, req.user.id, note);
+  res.redirect('/thread/'+t.id);
 });
 
 /* ---------- Reels feed ---------- */
@@ -801,6 +894,24 @@ app.get('/thread/:id', async (req,res)=>{
   if(req.user.id !== t.buyer_id && req.user.id !== l.user_id) return res.redirect('/messages');
   const other = await get('SELECT id,name,verified FROM users WHERE id=?', req.user.id===t.buyer_id? l.user_id : t.buyer_id);
   const msgs = await all('SELECT * FROM messages WHERE thread_id=? ORDER BY id', t.id);
+  const off = await get('SELECT * FROM offers WHERE thread_id=? ORDER BY id DESC LIMIT 1', t.id);
+  const isSellerHere = req.user.id===l.user_id;
+  let offerCard = '';
+  if(off){
+    if(off.status==='accepted') offerCard = `<div class="offer acc">🤝 تم الاتفاق على <b>${off.counter_amount||off.amount} ₺</b></div>`;
+    else if(off.status==='declined') offerCard = `<div class="offer dec">العرض الأخير (${off.amount} ₺) انرفض — فيك تقدّم عرض جديد من صفحة الإعلان.</div>`;
+    else if(off.status==='pending') offerCard = isSellerHere
+      ? `<div class="offer"><b>💰 عرض سعر من المشتري: ${off.amount} ₺</b>
+         <div class="rowbtns"><form method="post" action="/offer/${off.id}/respond"><input type="hidden" name="action" value="accept"><button class="btn primary sm">قبول</button></form>
+         <form method="post" action="/offer/${off.id}/respond"><input type="hidden" name="action" value="decline"><button class="btn danger sm">رفض</button></form></div>
+         <form method="post" action="/offer/${off.id}/respond" class="vrow" style="margin-top:8px"><input type="hidden" name="action" value="counter"><input name="counter_amount" type="number" min="1" required placeholder="عرض مضاد بالليرة" style="flex:1;min-width:110px"><button class="btn gold sm">أرسل العرض المضاد</button></form></div>`
+      : `<div class="offer">💰 عرضك <b>${off.amount} ₺</b> — بانتظار رد البائع…</div>`;
+    else if(off.status==='countered') offerCard = isSellerHere
+      ? `<div class="offer">🔁 عرضك المضاد <b>${off.counter_amount} ₺</b> — بانتظار رد المشتري…</div>`
+      : `<div class="offer"><b>🔁 البائع طلب ${off.counter_amount} ₺</b> (عرضك كان ${off.amount} ₺)
+         <div class="rowbtns"><form method="post" action="/offer/${off.id}/respond"><input type="hidden" name="action" value="accept"><button class="btn primary sm">قبول ${off.counter_amount} ₺</button></form>
+         <form method="post" action="/offer/${off.id}/respond"><input type="hidden" name="action" value="decline"><button class="btn danger sm">رفض</button></form></div></div>`;
+  }
   const rated = await get('SELECT id FROM ratings WHERE rater_id=? AND thread_id=?', req.user.id, t.id);
   const body = `<div class="chatwrap">
   <div class="panel chathead">
@@ -808,6 +919,7 @@ app.get('/thread/:id', async (req,res)=>{
     <div><b>${esc(other.name)}</b> ${other.verified?'<span class="vbadge">✔ موثّق</span>':''}<br>
     <a class="muted" href="/listing/${l.id}">${esc(l.title)} · ${l.price!=null? l.price+' ₺':''}</a></div>
   </div>
+  ${offerCard}
   <div class="chatbox" id="chatbox">
     ${msgs.map(m=>`<div class="msg ${m.sender_id===req.user.id?'me':''}"><div>${esc(m.body)}</div><span>${esc(String(m.created_at).slice(11,16))}</span></div>`).join('')}
   </div>
